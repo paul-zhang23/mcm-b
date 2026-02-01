@@ -32,7 +32,9 @@ def _simulate_scenario(
     elif scenario == "Scenario B":
         model = RocketSystem(config)
     else:
-        strategy = _make_intensity_strategy(intensity or 0.5)
+        # 使用全局配置的混合策略强度
+        actual_intensity = intensity if intensity is not None else config.hybrid_intensity
+        strategy = _make_intensity_strategy(actual_intensity)
         model = HybridSystem(config, allocation_strategy=strategy)
 
     year = config.start_year

@@ -37,10 +37,12 @@ class HybridSystem(TransportSystem):
         elevator_capacity: float,
         rocket_capacity: float,
     ) -> Tuple[float, float]:
-        """默认策略：电梯优先，剩余由火箭承担。"""
+        """默认策略：电梯优先，火箭承担剩余需求的一定比例（使用全局配置的 hybrid_intensity）。"""
         elevator_mass = min(total_demand, elevator_capacity)
         remaining = max(0.0, total_demand - elevator_mass)
-        rocket_mass = min(rocket_capacity, remaining)
+        # 使用全局配置的混合策略强度
+        rocket_target = remaining * self.config.hybrid_intensity
+        rocket_mass = min(rocket_capacity, rocket_target)
         return elevator_mass, rocket_mass
 
     def set_allocation_strategy(
