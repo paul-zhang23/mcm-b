@@ -97,10 +97,14 @@ class SimulationConfig:
     start_year: int = 2050
     # 目标：1亿吨
     target_mbuild_tons: int = 100_000_000
-    
+
     scenario_a: ScenarioAConfig = ScenarioAConfig()
     scenario_b: ScenarioBConfig = ScenarioBConfig()
-    
+
+    # 混合方案C的火箭强度参数
+    # 通过帕累托前沿分析得出 knee 点为 0.01，作为全局统一策略
+    hybrid_intensity: float = 0.01
+
     # 贴现率 (可选): 用于计算净现值 NPV，设 3-5%
     discount_rate: Optional[float] = 0.04
 

@@ -6,9 +6,8 @@ from typing import Dict, List, Tuple
 
 import pandas as pd
 
-from config import SimulationConfig
+from config import CONFIG, SimulationConfig
 from models import ElevatorSystem, HybridSystem, RocketSystem
-from optimization import run_pareto_analysis
 
 
 def _make_intensity_strategy(intensity: float):
@@ -21,30 +20,6 @@ def _make_intensity_strategy(intensity: float):
         return elevator_mass, rocket_mass
 
     return strategy
-
-
-def _knee_intensity(df_pareto: pd.DataFrame) -> float:
-    df_clean = df_pareto.dropna(subset=["Completion_Year", "Total_TCO"]).copy()
-    if df_clean.empty:
-        return 0.5
-
-    df_clean = df_clean.sort_values("Completion_Year")
-    years = df_clean["Completion_Year"]
-    costs = df_clean["Total_TCO"]
-
-    year_norm = (years - years.min()) / max(1.0, years.max() - years.min())
-    cost_norm = (costs - costs.min()) / max(1.0, costs.max() - costs.min())
-
-    x1, y1 = float(year_norm.iloc[0]), float(cost_norm.iloc[0])
-    x2, y2 = float(year_norm.iloc[-1]), float(cost_norm.iloc[-1])
-    denom = ((y2 - y1) ** 2 + (x2 - x1) ** 2) ** 0.5
-    if denom == 0:
-        return float(df_clean.iloc[0]["Rocket_Intensity"])
-
-    distances = (
-        (y2 - y1) * year_norm - (x2 - x1) * cost_norm + x2 * y1 - y2 * x1
-    ).abs() / denom
-    return float(df_clean.loc[distances.idxmax(), "Rocket_Intensity"])
 
 
 def _simulate_scenario(
@@ -108,7 +83,7 @@ def run_sensitivity_analysis(config: SimulationConfig) -> pd.DataFrame:
     单因素敏感性分析（One-at-a-time）。
     返回用于 Tornado 图的数据表。
     """
-    recommended_intensity = _knee_intensity(run_pareto_analysis(config))
+    recommended_intensity = config.hybrid_intensity
     base_time, base_tco = _simulate_scenario(
         config, "Scenario C", intensity=recommended_intensity
     )
@@ -227,7 +202,7 @@ def run_monte_carlo_simulation(config: SimulationConfig, n_runs: int = 100, seed
     返回每次仿真的完成时间与总成本。
     """
     rng = random.Random(seed)
-    recommended_intensity = _knee_intensity(run_pareto_analysis(config))
+    recommended_intensity = config.hybrid_intensity
 
     rows: List[Dict[str, float | int | str]] = []
     scenarios = ["Scenario A", "Scenario B", "Scenario C"]
